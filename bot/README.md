@@ -54,13 +54,28 @@ pip install -r bot/requirements.txt
 python3 bot/server.py
 ```
 
-## Model
+## Model — two-tier auto-routing
 
-Set by `KERGER_BOT_MODEL` (default **`claude-haiku-4-5`**). The advisor is a
-high-traffic, latency-sensitive public widget and the query tool does the
-factual work, so the fast/cheap model is the right production default. For
-richer advising at higher latency/cost, set `KERGER_BOT_MODEL=claude-opus-5`
-(or `claude-sonnet-5`).
+Most turns are simple lookups, so they run on a fast/cheap model
+(`KERGER_BOT_MODEL`, default **`claude-haiku-4-5`**). Harder turns — competitor
+**cross-references** (e.g. "ABB AF95 equivalent"), and **comparison /
+multi-constraint** questions — are routed per-turn to a stronger model
+(`KERGER_BOT_MODEL_SMART`, default **`claude-sonnet-5`**), where the extra
+reasoning pays off. The routing heuristic is `_pick_model()` in `kerger_bot.py`.
+Pin a single model (e.g. for tests) by passing `model=...` to `Conversation`.
+
+## What the query tool returns / accepts
+
+`search_kerger_products` returns, per product: Kerger code, name, categories,
+`specs` (brand, voltage, wattage, socket, colour, IP, dimensions, ISSA,
+manufacturer code), a short factual **`description`** (from the catalogue's AI
+description, with any IMPA reference scrubbed out — IMPA stays input-only), and
+the shop link. Never a price.
+
+Besides `query` and `code`, it accepts structured **spec filters** —
+`socket` (e.g. `E27`, `BA9s`, `P28s`), `ip_rating` (e.g. `IP67`) and `brand`
+(e.g. `Wiska`) — ANDed onto the search so a request like "E27 60 W lamp" matches
+on the socket field, not just text. Filters work with or without a `query`.
 
 ## "Send to Kerger" → livechat operator inbox
 
